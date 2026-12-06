@@ -1,0 +1,3 @@
+[tool.cibuildwheel]
+build-frontend = "build"
+test-skip = "*"

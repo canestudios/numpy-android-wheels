@@ -1,0 +1,44 @@
+name: Build Android NumPy wheels
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.14', '3.15']
+        abi: [arm64_v8a, x86_64]
+    env:
+      PYTHON_MINOR: ${{ matrix.python }}
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.0.1
+        with:
+          version: '0.12.21'
+          enable-cache: false
+      - name: Install Android NDK r27d
+        run: |
+          sdk="$RUNNER_TEMP/numpy-android-sdk"
+          mkdir -p "$sdk"
+          cp -a "$ANDROID_HOME/licenses" "$sdk/licenses"
+          sdkmanager --sdk_root="$sdk" 'ndk;27.3.13750724'
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+      - name: Build and verify wheel
+        run: bash build.sh "$PYTHON_MINOR" "$ABI"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: numpy-${{ matrix.python }}-${{ matrix.abi }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
