@@ -1,6 +1,7 @@
 """Check the layout and native ELF load alignment of a NumPy Android wheel."""
 
 import sys
+from email.parser import BytesParser
 from pathlib import Path
 from struct import unpack_from
 from zipfile import ZipFile
@@ -25,10 +26,23 @@ def validate_elf(data: bytes, machine: int, name: str) -> None:
 
 
 def verify(wheel: Path) -> None:
-    platform = wheel.stem.split("-")[-1]
+    name, version, python, abi, platform = wheel.stem.split("-")
+    if name != "numpy":
+        raise ValueError(f"Expected a NumPy wheel: {wheel.name}")
     machine = {"android_26_arm64_v8a": 183, "android_26_x86_64": 62}[platform]
     with ZipFile(wheel) as package:
         names = package.namelist()
+        metadata_path = f"numpy-{version}.dist-info/METADATA"
+        wheel_path = f"numpy-{version}.dist-info/WHEEL"
+        if names.count(metadata_path) != 1 or names.count(wheel_path) != 1:
+            raise ValueError("Expected a single NumPy METADATA and WHEEL")
+        parser = BytesParser()
+        metadata = parser.parsebytes(package.read(metadata_path))
+        if metadata.get_all("Name") != ["numpy"] or metadata.get_all("Version") != [version]:
+            raise ValueError("Incorrect NumPy metadata identity")
+        tag = f"{python}-{abi}-{platform}"
+        if parser.parsebytes(package.read(wheel_path)).get_all("Tag") != [tag]:
+            raise ValueError(f"Incorrect Android wheel tag. Expected {tag}.")
         if "numpy/_core/include/numpy/arrayobject.h" not in names:
             raise ValueError("NumPy headers are missing")
         if not any(".dist-info/licenses/" in name and not name.endswith("/") for name in names):
