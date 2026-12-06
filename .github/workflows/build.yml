@@ -13,10 +13,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.14', '3.15']
+        profile:
+          - {python: '3.14', numpy: '2.4.6'}
+          - {python: '3.14', numpy: '2.5.5'}
+          - {python: '3.15', numpy: '2.5.5'}
         abi: [arm64_v8a, x86_64]
     env:
-      PYTHON_MINOR: ${{ matrix.python }}
+      PYTHON_MINOR: ${{ matrix.profile.python }}
+      NUMPY_VERSION: ${{ matrix.profile.numpy }}
       ABI: ${{ matrix.abi }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,10 +40,10 @@ jobs:
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - name: Build and verify wheel
-        run: bash build.sh "$PYTHON_MINOR" "$ABI"
+        run: bash build.sh "$PYTHON_MINOR" "$ABI" "$NUMPY_VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: numpy-${{ matrix.python }}-${{ matrix.abi }}
+          name: numpy-${{ matrix.profile.numpy }}-cp${{ matrix.profile.python }}-${{ matrix.abi }}
           path: dist/
           if-no-files-found: error
           retention-days: 7

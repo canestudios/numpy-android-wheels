@@ -3,9 +3,13 @@ set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 case "${1:-}" in
-    3.14) version=2.4.6 ;;
-    3.15) version=2.5.5 ;;
-    *) echo "Usage: bash build.sh {3.14|3.15} {arm64_v8a|x86_64}" >&2; exit 2 ;;
+    3.14) version=${3:-2.4.6} ;;
+    3.15) version=${3:-2.5.5} ;;
+    *) echo "Usage: bash build.sh {3.14|3.15} {arm64_v8a|x86_64} [numpy-version]" >&2; exit 2 ;;
+esac
+case "$1:$version" in
+    3.14:2.4.6|3.14:2.5.5|3.15:2.5.5) ;;
+    *) echo "Unsupported CPython $1 and NumPy $version combination" >&2; exit 2 ;;
 esac
 case "${2:-}" in
     arm64_v8a|x86_64) arch=$2 ;;
